@@ -42,6 +42,7 @@ describe("AnalyticsTracker Service", () => {
     expect(window.dataLayer[0].event).toBe("tool_usage")
     expect(window.dataLayer[0].tool_name).toBe("tasks")
     expect(window.dataLayer[0].tool_action).toBe("create")
+    expect(window.dataLayer[0]).not.toHaveProperty("taskId")
 
     const patterns = tracker.getToolUsagePatterns()
     expect(patterns.totalToolActions).toBe(3)
@@ -62,6 +63,8 @@ describe("AnalyticsTracker Service", () => {
 
     const patterns = tracker.getToolUsagePatterns()
     expect(patterns.streakMilestones).toContain(10)
+    tracker.trackStreakMilestone(10)
+    expect(window.dataLayer).toHaveLength(1)
   })
 
   it("trackSocialShare debería registrar compartir en redes sociales", () => {
@@ -70,6 +73,7 @@ describe("AnalyticsTracker Service", () => {
     expect(window.dataLayer).toHaveLength(1)
     expect(window.dataLayer[0].event).toBe("share_app")
     expect(window.dataLayer[0].platform).toBe("twitter")
+    expect(window.dataLayer[0]).not.toHaveProperty("shared_url")
 
     const patterns = tracker.getToolUsagePatterns()
     expect(patterns.shares.twitter).toBe(1)
