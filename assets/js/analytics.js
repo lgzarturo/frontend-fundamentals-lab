@@ -64,9 +64,8 @@ export class AnalyticsTracker {
    * Registra el uso específico de una herramienta para medir el patrón de adopción
    * @param {string} tool - Nombre de la herramienta (tasks, habits, notes, budgets)
    * @param {string} action - Acción realizada (create, update, delete, toggle, view)
-   * @param {Object} [details={}] - Metadatos adicionales
    */
-  trackToolUsage(tool, action, details = {}) {
+  trackToolUsage(tool, action) {
     const stats = this._getStats()
 
     if (!stats.tools[tool]) {
@@ -81,8 +80,7 @@ export class AnalyticsTracker {
 
     return this.trackEvent("tool_usage", {
       tool_name: tool,
-      tool_action: action,
-      ...details
+      tool_action: action
     })
   }
 
@@ -93,9 +91,8 @@ export class AnalyticsTracker {
   trackStreakMilestone(streakDays) {
     const stats = this._getStats()
     stats.streakMilestones = stats.streakMilestones || []
-    if (!stats.streakMilestones.includes(streakDays)) {
-      stats.streakMilestones.push(streakDays)
-    }
+    if (stats.streakMilestones.includes(streakDays)) return
+    stats.streakMilestones.push(streakDays)
     this._saveStats(stats)
 
     return this.trackEvent("streak_milestone", {
@@ -107,16 +104,14 @@ export class AnalyticsTracker {
   /**
    * Registra cuando el usuario comparte la aplicación en redes sociales
    * @param {string} platform - Plataforma (twitter, whatsapp, linkedin, telegram, native, copy)
-   * @param {string} [url] - URL compartida
    */
-  trackSocialShare(platform, url = "") {
+  trackSocialShare(platform) {
     const stats = this._getStats()
     stats.shares[platform] = (stats.shares[platform] || 0) + 1
     this._saveStats(stats)
 
     return this.trackEvent("share_app", {
-      platform,
-      shared_url: url
+      platform
     })
   }
 
@@ -172,53 +167,50 @@ export class AnalyticsTracker {
     })
 
     // Tareas
-    eventBus.on("task:created", task => {
-      this.trackToolUsage("tasks", "create", { taskId: task?.id })
+    eventBus.on("task:created", () => {
+      this.trackToolUsage("tasks", "create")
     })
-    eventBus.on("task:updated", task => {
-      this.trackToolUsage("tasks", "update", { taskId: task?.id })
+    eventBus.on("task:updated", () => {
+      this.trackToolUsage("tasks", "update")
     })
-    eventBus.on("task:deleted", task => {
-      this.trackToolUsage("tasks", "delete", { taskId: task?.id })
+    eventBus.on("task:deleted", () => {
+      this.trackToolUsage("tasks", "delete")
     })
-    eventBus.on("task:toggled", task => {
-      this.trackToolUsage("tasks", "toggle", {
-        taskId: task?.id,
-        done: task?.done
-      })
+    eventBus.on("task:toggled", () => {
+      this.trackToolUsage("tasks", "toggle")
     })
 
     // Hábitos
-    eventBus.on("habit:created", habit => {
-      this.trackToolUsage("habits", "create", { habitId: habit?.id })
+    eventBus.on("habit:created", () => {
+      this.trackToolUsage("habits", "create")
     })
-    eventBus.on("habit:updated", habit => {
-      this.trackToolUsage("habits", "update", { habitId: habit?.id })
+    eventBus.on("habit:updated", () => {
+      this.trackToolUsage("habits", "update")
     })
-    eventBus.on("habit:deleted", habit => {
-      this.trackToolUsage("habits", "delete", { habitId: habit?.id })
+    eventBus.on("habit:deleted", () => {
+      this.trackToolUsage("habits", "delete")
     })
-    eventBus.on("habit:toggled", habit => {
-      this.trackToolUsage("habits", "toggle", { habitId: habit?.id })
+    eventBus.on("habit:toggled", () => {
+      this.trackToolUsage("habits", "toggle")
     })
 
     // Notas
-    eventBus.on("note:created", note => {
-      this.trackToolUsage("notes", "create", { noteId: note?.id })
+    eventBus.on("note:created", () => {
+      this.trackToolUsage("notes", "create")
     })
-    eventBus.on("note:updated", note => {
-      this.trackToolUsage("notes", "update", { noteId: note?.id })
+    eventBus.on("note:updated", () => {
+      this.trackToolUsage("notes", "update")
     })
-    eventBus.on("note:deleted", note => {
-      this.trackToolUsage("notes", "delete", { noteId: note?.id })
+    eventBus.on("note:deleted", () => {
+      this.trackToolUsage("notes", "delete")
     })
 
     // Presupuestos
-    eventBus.on("budget:created", budget => {
-      this.trackToolUsage("budgets", "create", { budgetId: budget?.id })
+    eventBus.on("budget:created", () => {
+      this.trackToolUsage("budgets", "create")
     })
-    eventBus.on("budget:deleted", budget => {
-      this.trackToolUsage("budgets", "delete", { budgetId: budget?.id })
+    eventBus.on("budget:deleted", () => {
+      this.trackToolUsage("budgets", "delete")
     })
 
     // Datos y temas
@@ -236,8 +228,8 @@ export class AnalyticsTracker {
     eventBus.on("streak:milestone", ({ streakDays }) => {
       this.trackStreakMilestone(streakDays)
     })
-    eventBus.on("share:action", ({ platform, url }) => {
-      this.trackSocialShare(platform, url)
+    eventBus.on("share:action", ({ platform }) => {
+      this.trackSocialShare(platform)
     })
   }
 
@@ -248,10 +240,8 @@ export class AnalyticsTracker {
     if (typeof document === "undefined") return
     document.querySelectorAll("a").forEach(link => {
       link.addEventListener("click", () => {
-        this.trackEvent("click_link", {
-          link_url: link.href,
-          link_content: (link.textContent || "").trim()
-        })
+        if (link.protocol !== "http:" && link.protocol !== "https:") return
+        this.trackEvent("click_link", { link_domain: link.hostname })
       })
     })
   }
